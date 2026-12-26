@@ -55,21 +55,97 @@ jobs:
           mkdir android-project
           unzip -o CYBER_WATCH_ANDROID_source.zip -d android-project
 
-      - name: Build APK
+      - name: Configure Java and Kotlin 17
         run: |
           cd android-project/CYBER_WATCH_ANDROID
 
-          sed -i '/compileOptions[[:space:]]*{/a\
-              sourceCompatibility = JavaVersion.VERSION_17\
-              targetCompatibility = JavaVersion.VERSION_17' app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
 
-          sed -i '/kotlinOptions[[:space:]]*{/a\
-              jvmTarget = "17"' app/build.gradle.kts
+          path = Path("app/build.gradle.kts")
+          text = path.read_text()
 
+          def update_block(source, name, settings):
+              pattern = rf'(?m)^([ \t]*){name}[ \t]*\{{'
+              match = re.search(pattern, source)
+
+              if match:
+                  start = match.end()
+                  depth = 1
+                  i = start
+                  while i < len(source) and depth:
+                      if source[i] == '{':
+                          depth += 1
+                      elif source[i] == '}':
+                          depth -= 1
+                      i += 1
+
+                  if depth:
+                      raise SystemExit(f"Invalid {name} block")
+
+                  block = source[start:i-1]
+                  for key, value in settings.items():
+                      line = re.compile(
+                          rf'(?m)^([ \t]*){re.escape(key)}[ \t]*=.*$'
+                      )
+                      if line.search(block):
+                          block = line.sub(
+                              lambda m: m.group(1) + key + " = " + value,
+                              block
+                          )
+                      else:
+                          block += "\n        " + key + " = " + value
+
+                  return source[:start] + block + source[i-1:]
+
+              android = re.search(r'(?m)^android[ \t]*\{', source)
+              if not android:
+                  raise SystemExit("android block not found")
+
+              start = android.end()
+              depth = 1
+              i = start
+              while i < len(source) and depth:
+                  if source[i] == '{':
+                      depth += 1
+                  elif source[i] == '}':
+                      depth -= 1
+                  i += 1
+
+              if depth:
+                  raise SystemExit("Invalid android block")
+
+              indent = "    "
+              lines = [f"{indent}{name} {{"]
+              lines.extend(
+                  f"{indent}    {key} = {value}"
+                  for key, value in settings.items()
+              )
+              lines.append(f"{indent}}}")
+
+              return source[:i-1] + "\n" + "\n".join(lines) + "\n" + source[i-1:]
+
+          text = update_block(text, "compileOptions", {
+              "sourceCompatibility": "JavaVersion.VERSION_17",
+              "targetCompatibility": "JavaVersion.VERSION_17"
+          })
+
+          text = update_block(text, "kotlinOptions", {
+              "jvmTarget": '"17"'
+          })
+
+          path.write_text(text)
+          print("Java and Kotlin targets configured to 17.")
+          PY
+
+      - name: Build APK
+        run: |
+          cd android-project/CYBER_WATCH_ANDROID
           gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CYBER-WATCH-APK
-          path: android-project/CYBER_WATCH/app/build/outputs/apk/debug/app-debug.apk
+          path: android-project/CYBER_WATCH_ANDROID/app/build/outputs/apk/debug/app-debug.apk
