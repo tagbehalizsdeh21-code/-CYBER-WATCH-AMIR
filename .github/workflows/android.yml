@@ -30,10 +30,24 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Install Android SDK
+      - name: Install Android Command Line Tools
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
-          yes | sdkmanager --licenses
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd "$RUNNER_TEMP"
+          curl -fLo commandlinetools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+          mkdir -p android-tools
+          unzip -q commandlinetools.zip -d android-tools
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          mv android-tools/cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: Install required SDK packages
+        run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract project
