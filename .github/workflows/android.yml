@@ -58,10 +58,18 @@ jobs:
       - name: Build APK
         run: |
           cd android-project/CYBER_WATCH_ANDROID
+
+          sed -i '/compileOptions[[:space:]]*{/a\
+              sourceCompatibility = JavaVersion.VERSION_17\
+              targetCompatibility = JavaVersion.VERSION_17' app/build.gradle.kts
+
+          sed -i '/kotlinOptions[[:space:]]*{/a\
+              jvmTarget = "17"' app/build.gradle.kts
+
           gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CYBER-WATCH-APK
-          path: android-project/CYBER_WATCH_ANDROID/app/build/outputs/apk/debug/app-debug.apk
+          path: android-project/CYBER_WATCH/app/build/outputs/apk/debug/app-debug.apk
