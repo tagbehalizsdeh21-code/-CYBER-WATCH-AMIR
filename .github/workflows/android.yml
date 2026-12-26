@@ -1,68 +1,26 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
 
-name: Build CYBER WATCH APK
+android {
+    namespace = "com.amir.cyberwatch"
+    compileSdk = 35
 
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - 'CYBER_WATCH_ANDROID_source.zip'
-      - '.github/workflows/android.yml'
+    defaultConfig {
+        applicationId = "com.amir.cyberwatch"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
 
-permissions:
-  contents: read
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v5
-
-      - name: Install Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Install Android Command Line Tools
-        run: |
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd "$RUNNER_TEMP"
-          curl -fLo commandlinetools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
-          mkdir -p android-tools
-          unzip -q commandlinetools.zip -d android-tools
-          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
-          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
-          mv android-tools/cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-
-      - name: Accept Android SDK licenses
-        run: |
-          yes | sdkmanager --licenses
-
-      - name: Install required SDK packages
-        run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract project
-        run: |
-          mkdir android-project
-          unzip -o CYBER_WATCH_ANDROID_source.zip -d android-project
-
-      - name: Build APK
-        run: |
-          cd android-project/CYBER_WATCH_ANDROID
-          gradle assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: CYBER-WATCH-APK
-          path: android-project/CYBER_WATCH_ANDROID/app/build/outputs/apk/debug/app-debug.apk
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
