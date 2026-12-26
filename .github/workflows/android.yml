@@ -1,3 +1,4 @@
+
 name: Build CYBER WATCH APK
 
 on:
@@ -36,6 +37,7 @@ jobs:
           curl -fLo commandlinetools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
           mkdir -p android-tools
           unzip -q commandlinetools.zip -d android-tools
+          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
           mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
           mv android-tools/cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
